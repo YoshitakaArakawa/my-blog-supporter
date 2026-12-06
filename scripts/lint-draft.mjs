@@ -172,7 +172,8 @@ function metrics(text) {
   // 長い呼び名の反復。「」は初出だけに付ける規範なので、以後の囲いなしの出現も数える（voice-style ルール18）
   // 対象は修飾を重ねた名詞句（ひらがなを含む語）。製品名・機能名（カタカナと英字だけの語）は短くできないので数えない
   const longNames = [...phraseCount.keys()]
-    .filter((k) => k.length >= T.longNameMinChars && /[ぁ-ん]/.test(k))
+    // 助詞で終わる語（「生成AI時代の」など）は呼び名ではなく句の断片なので除く
+    .filter((k) => k.length >= T.longNameMinChars && /[ぁ-ん]/.test(k) && !/[のをにはがでとへもや]$/.test(k))
     .map((k) => [k, bodyText.split(k).length - 1])
     .filter(([, c]) => c > T.longNameRepeatMax)
     .sort((a, b) => b[1] - a[1]);

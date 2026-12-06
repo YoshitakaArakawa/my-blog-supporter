@@ -51,7 +51,7 @@ thinking.md の主張と参考資料から、見出し構成・展開順序・�
 
 **内部の呼び出し順**（著者はこの順序を意識しなくてよい）: 層と章の設計の承認（outline.md を省いた時も必ず。thinking.md の深掘りリストの順を章順にしない）→ draft.md の生成 → 機械 lint（`node scripts/lint-draft.mjs $OUTPUT_DIR/draft.md`。NG がゼロになるまで最大3周）→ プレビュー生成（`node scripts/render-preview.mjs $OUTPUT_DIR/draft.md`。hook があれば draft.md を書くたびに自動）→ 自己レビュー（引き算の点検から）→ 読者シミュレーション（`readers`）→ 段階間ドリフト点検（`drift draft`）→ 指摘を採否基準で反映して著者と磨きこむ → 空の `$OUTPUT_DIR/draft_user.md` を作る。
 
-著者に返すのは、本文とプレビュー（`$OUTPUT_DIR/preview/index.html`）へのパスと3行の要約（全体の流れ／lint の残件と直さなかった理由／フィードバックがほしい箇所）と図の一覧。全文を会話に貼らない。
+著者に返すのは、本文とプレビュー（`$OUTPUT_DIR/preview/index.html`）へのパスと3行の要約（全体の流れ／lint の残件と直さなかった理由／フィードバックがほしい箇所）と図の一覧。足さなかった指摘と足す候補があれば、その件数も添える。全文を会話に貼らない。
 
 進捗（手順ごとのチェックリスト）と、会話で決まった著者判断は draft.md 冒頭の ℹ️ メモに持たせ、手順を終えるたびに更新する。
 
