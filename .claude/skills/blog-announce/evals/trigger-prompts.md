@@ -12,6 +12,8 @@ note: description・本文の修正時に fresh session で全プロンプトを
 - ツイート文を考えて
 - X に書きます宣言をポストしたい
 - 告知のセルフリプライで裏話も書きたい
+- 記事を更新したので X で知らせたい
+- 告知の見本を更新して
 - /blog-announce claude-tableau-workbook
 
 ## 起動すべきでない（should not fire）
