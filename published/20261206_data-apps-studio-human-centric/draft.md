@@ -60,7 +60,7 @@
 > コメント欄で突かれたら返す用
 > - Studio の生成 AI 機能は、上位プラン（Tableau+、Cloud+、Server+）の Creator が要る。本文には書いていない（著者の方針: ライセンスの細かい条件は書かない）
 > - Data Apps を作れるのは Creator か Explorer（パブリッシュ可能）。本文は Creator だけを書いた（Explorer は Studio を使えず、生成 AI を Tableau MCP につなぐ経路になるので、今回の前提の外）。見るには、ワークブックとデータソースへの API アクセスの権限も要る（references/tableau_dataapps-overview.txt）
-> - Data Apps の製品ブログの引用は Salesforce のブログ（references.md）から取った。前回の記事がリンクした tableau.com の製品ブログと同じ題だが、tableau.com 側の本文は今回は確かめていない
+> - Data Apps の製品ブログの引用は Salesforce のブログ（references.md）から取った。前回の記事がリンクした tableau.com の製品ブログと同じ題だが、tableau.com 側の本文は今回は確かめていない（20261206 追記: 公開後に tableau.com 側を開き、題・著者・公開日と、引用した1文が同じことを確かめた。references.md）
 > - 「組み込みの AI は、手元の生成 AI より出来が悪いのでは」には、本文で答えていない。著者の体験が要る（thinking.md の駐車場）
 >
 > lint

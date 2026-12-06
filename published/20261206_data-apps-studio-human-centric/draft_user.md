@@ -1,4 +1,4 @@
-<!-- source: wix draft-post / fetched: 2026-12-06 / method: blog-wix-sync pull (Blog API) / status: PUBLISHED / edited: 2026-12-06T10:45:22Z -->
+<!-- source: wix draft-post / fetched: 2026-12-06 / method: blog-wix-sync pull (Blog API) / status: PUBLISHED / edited: 2026-12-06T11:02:16Z -->
 <!-- Wix の下書き。Wix 側が正。毎回上書き。 -->
 
 # 仕事の中心が生成AIではない組織で、Data AppsとStudioの価値を考える
@@ -191,7 +191,7 @@ Tableau MCPがそうですし、Studioも手元の生成AIから動かす使い�
 
 <!-- 空段落: 0 -->
 
-なお課金体系については、[Tableau Cloudに従量課金体系が導入された](https://www.tableau.com/blog/tableau-agentic-analytics-pricing-updates)ように、これから変わっていくところもあるかもしれません。
+なお課金体系については、[Tableau Cloudに容量ベース課金体系が導入された](https://www.tableau.com/blog/tableau-agentic-analytics-pricing-updates)ように、これから変わっていくところもあるかもしれません。
 
 生成AI中心か人間中心か、どちらの方針を取るかによって機能の価値は変わってくると思います。どちらの経路でも一定の価値がありそうな機能をリリースしたTableauの、今後の動向に注目ですね。
 

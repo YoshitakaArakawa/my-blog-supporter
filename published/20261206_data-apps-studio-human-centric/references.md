@@ -1,6 +1,6 @@
 # 出典一覧
 
-raw は `references/` に置く。4本とも前回の記事（20261129_tableau-creator-role-ai-era）で取得したものの写しで、今回は取り直していない。
+raw は `references/` に置く。表の上から4本（Tableau Studio 製品ページ、What Is Tableau Studio?、Salesforce ブログ、What are Tableau Data Apps?）は前回の記事（20261129_tableau-creator-role-ai-era）で取得したものの写しで、今回は取り直していない。Tableau Data App Gallery は 20261206 に取得した。
 
 | 資料 | URL | 一行要旨 | 取得状態 |
 |---|---|---|---|
@@ -29,6 +29,6 @@ raw は `references/` に置く。4本とも前回の記事（20261129_tableau-c
 | Anthropic: The enterprise guide to securing coding agents（20261123） | https://claude.com/resources/articles/enterprise-guide-to-securing-coding-agents | 判断の層と固定境界の層の2層。ポリシーは Baseline と Locked の2段階。図が複数ある | 要約のみ（20261206、サブエージェント経由。末尾は未確認） |
 | Accenture: CIO Pulse November 2026（20261103） | https://www.accenture.com/en/insights/ai-data/cio-pulse-survey | CIO等300人（2026年8〜9月）。個人の生産性にAI 70%、エージェントの一気通貫 37%。最大の実行障壁は利用者の定着と教育 53%。ガバナンス成熟度が高い 32% | 要約のみ（20261206、サブエージェント経由） |
 | IPA 産業サイバーセキュリティセンター: 生成AIおよびAIエージェントを安全に活用するための手引書（第1版 20260731） | https://www.ipa.go.jp/jinzai/ics/core_human_resource/final_project/2026/rcu1hd0000018kkn-att/rcu1hd0000019kwj.pdf | 全社AIガバナンス（体制・ルール・継続運用・教育）、ライフサイクル、発生被害A〜G、対策は技術要件・運用対策・人的統制の3分類 | 表紙・目次・1.1節だけ逐語（20261206）。本文は原文未取得 |
-| 議論の整理（AI がまとめたページ。references/superapp-debate/index.html） | 非公開の Artifact（URL は載せない） | 上の8本をもとにした整理。本文の根拠にはしない | AI の要約 |
+| 議論の整理（AI がまとめたページ。references/superapp-debate/index.html） | 非公開の Artifact（URL は載せない） | IDC から Entrepreneur までの8本をもとにした整理。本文の根拠にはしない | AI の要約 |
 | Tableau Data App Gallery（tableau_data-app-gallery.txt） | https://gallery.demo.tableau.com/ | 動くデモアプリのギャラリー。Tableau Cloud 版（67件、サインイン不要でその場で操作でき、組み込みの Claude エージェントに聞ける）と Tableau Next 版の2つ。業種とデータソースで絞り込める。名前の多くは「〜 Desk」で、作業キュー・承認・what-if を持つ業務の画面。公開日は確かめられていない | 入口ページは逐語取得済み。Cloud 版は冒頭と例だけ逐語（20261206、ブラウザ） |
-| 公式ブログ How Tableau is Expanding Access to Agentic Analytics Across the Enterprise（20260930） | https://www.tableau.com/blog/tableau-agentic-analytics-pricing-updates | Tableau Cloud に capacity-based pricing を追加。容量をブロック単位で買い、Viewer 相当の利用（従業員・パートナー・顧客・AI エージェント）をまかなう。Creator と Explorer はユーザー単位のまま。Cloud Standard／Enterprise／Cloud+ と Tableau+ Bundle が対象 | 該当節だけ逐語取得（20261206、ブラウザ）。raw は未保存。本文の「従量課金」は記事の語（capacity-based）と一致しない |
+| 公式ブログ How Tableau is Expanding Access to Agentic Analytics Across the Enterprise（20260930） | https://www.tableau.com/blog/tableau-agentic-analytics-pricing-updates | Tableau Cloud に capacity-based pricing を追加。容量をブロック単位で買い、Viewer 相当の利用（従業員・パートナー・顧客・AI エージェント）をまかなう。Creator と Explorer はユーザー単位のまま。Cloud Standard／Enterprise／Cloud+ と Tableau+ Bundle が対象 | 該当節だけ逐語取得（20261206、ブラウザ）。raw は未保存 |
