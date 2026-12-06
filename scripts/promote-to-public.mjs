@@ -3,7 +3,8 @@
  * promote-to-public.mjs — 記事の作業層（output/）から公開層（published/）へ、公開してよい成果物だけを昇格させる
  *
  * /blog-promote スキルの機械部分。ホワイトリストでコピーし、コピー後のファイルを
- * 公開に不向きな記述の典型（職場・進退の語彙、メールアドレス、個人マシンの絶対パス、鍵らしき文字列）で走査する。
+ * 公開に不向きな記述の典型（職場・進退の語彙、メールアドレス、個人マシンの絶対パス、鍵らしき文字列、外部サービスの識別子）で走査する。
+ * コピー時に、形の決まった Wix の識別子（source コメントの投稿 ID、画像参照のメディア ID）だけを伏せる。原本（output/）は変えない。
  * 走査は見落とし防止の補助であり、5観点の通読（スキル側）の代替ではない。コミットはしない。
  *
  * 使い方:
@@ -34,8 +35,26 @@ const SCAN = [
   { group: "職場・進退", re: /離職|退職|転職|同僚|上司|部下|チームメンバー/g },
   { group: "メールアドレス", re: /[\w.+-]+@[\w-]+\.[\w.-]+/g },
   { group: "絶対パス", re: /[A-Za-z]:\\Users\\|\/Users\/[^\s/]+|\/home\/[^\s/]+|file:\/\/\//g },
-  { group: "鍵・トークン", re: /sk-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{10,}|AKIA[A-Z0-9]{12,}|Bearer\s+[A-Za-z0-9._-]{16,}|WIX_API_KEY\s*=/g },
+  // sk- は語頭だけ拾う（ask-specific のようなファイル名を外す）
+  { group: "鍵・トークン", re: /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{10,}|AKIA[A-Z0-9]{12,}|Bearer\s+[A-Za-z0-9._-]{16,}|WIX_API_KEY\s*=/g },
+  // 投稿 ID 等の UUID とその先頭8桁の断片、非公開 Artifact の URL、Wix のメディア ID、S3 のリージョン入りホスト名
+  { group: "外部サービスの識別子", re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{8}(?:…|\.{3})|claude\.ai\/artifact|wix:[\w.~-]{8,}|\.s3[.-][a-z0-9-]+\.amazonaws\.com/gi },
 ];
+
+// コピー時に伏せるもの。形が決まっていて、伏せ方が文脈に依らないものだけを置く
+const MASK = [
+  { label: "Wix の投稿 ID（source コメント）", re: /(<!--\s*source:\s*wix\s+[\w-]+)\s+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, to: "$1" },
+  { label: "Wix のメディア ID（画像参照）", re: /(!\[[^\]]*\]\()wix:[\w.~-]{8,}/g, to: "$1wix:(省略)" },
+];
+
+function mask(text) {
+  const counts = [];
+  for (const { label, re, to } of MASK) {
+    const n = (text.match(re) || []).length;
+    if (n > 0) { text = text.replace(re, to); counts.push({ label, n }); }
+  }
+  return { text, counts };
+}
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
@@ -89,13 +108,24 @@ for (const f of files) {
   console.log(`  ${f}${exists ? "  （上書き）" : ""}`);
 }
 
+// 伏せる箇所の集計（dry-run でも表示する）
+const masked = new Map();
+for (const f of files) {
+  const r = mask(fs.readFileSync(path.join(srcDir, f), "utf8"));
+  if (r.counts.length > 0) masked.set(f, r);
+}
+console.log(`
+コピー時に伏せる識別子:${masked.size === 0 ? " なし" : ""}`);
+for (const [f, r] of masked) for (const c of r.counts) console.log(`  ${f}  ${c.label} ${c.n} 箇所`);
+
 if (flags.has("--dry-run")) { console.log("\n--dry-run のためコピーしていない"); process.exit(0); }
 
 // コピー
 for (const f of files) {
   const dst = path.join(pubDir, f);
   fs.mkdirSync(path.dirname(dst), { recursive: true });
-  fs.copyFileSync(path.join(srcDir, f), dst);
+  if (masked.has(f)) fs.writeFileSync(dst, masked.get(f).text);
+  else fs.copyFileSync(path.join(srcDir, f), dst);
 }
 console.log(`\n${files.length} ファイルをコピーした`);
 
