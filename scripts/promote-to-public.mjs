@@ -26,7 +26,8 @@ const OUT_ROOT = path.join(ROOT, "output");
 const PUB_ROOT = path.join(ROOT, "published");
 
 const WHITELIST = [/^core\.md$/, /^references\.md$/, /^thinking\.md$/, /^outline\.md$/, /^draft\.md$/, /^draft_user(_[A-Za-z0-9-]+)?\.md$/, /^published\.md$/];
-const REVIEW_FILE = /^(critique|drift|readers|author)_\d{2}\.md$/;
+// readers はペルソナ指定時にラベルが付く（readers_NN_{ラベル}.md）
+const REVIEW_FILE = /^(critique|drift|readers|author)_\d{2}(_[a-z0-9-]+)?\.md$/;
 
 // 走査パターン。group はスキル側の5観点に対応する
 const SCAN = [
