@@ -37,14 +37,14 @@ const SCAN = [
   { group: "絶対パス", re: /[A-Za-z]:\\Users\\|\/Users\/[^\s/]+|\/home\/[^\s/]+|file:\/\/\//g },
   // sk- は語頭だけ拾う（ask-specific のようなファイル名を外す）
   { group: "鍵・トークン", re: /(?<![A-Za-z0-9])sk-[A-Za-z0-9]{8,}|ghp_[A-Za-z0-9]{10,}|AKIA[A-Z0-9]{12,}|Bearer\s+[A-Za-z0-9._-]{16,}|WIX_API_KEY\s*=/g },
-  // 投稿 ID 等の UUID とその先頭8桁の断片、非公開 Artifact の URL、Wix のメディア ID、S3 のリージョン入りホスト名
-  { group: "外部サービスの識別子", re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{8}(?:…|\.{3})|claude\.ai\/artifact|wix:[\w.~-]{8,}|\.s3[.-][a-z0-9-]+\.amazonaws\.com/gi },
+  // 投稿 ID 等の UUID と、先頭8桁に省略記号が続く断片（a-f を含むものだけ。YYYYMMDD の日付を外す）、非公開 Artifact の URL、Wix のメディア ID、S3 のリージョン入りホスト名
+  { group: "外部サービスの識別子", re: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b(?=[0-9]{0,7}[a-f])[0-9a-f]{8}(?:…|\.{3})|claude\.ai\/artifact|wix:[\w.~-]{8,}|\.s3[.-][a-z0-9-]+\.amazonaws\.com/gi },
 ];
 
 // コピー時に伏せるもの。形が決まっていて、伏せ方が文脈に依らないものだけを置く
 const MASK = [
   { label: "Wix の投稿 ID（source コメント）", re: /(<!--\s*source:\s*wix\s+[\w-]+)\s+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, to: "$1" },
-  { label: "Wix のメディア ID（画像参照）", re: /(!\[[^\]]*\]\()wix:[\w.~-]{8,}/g, to: "$1wix:(省略)" },
+  { label: "Wix のメディア ID（画像参照）", re: /(!\[(?:\\.|[^\]\\])*\]\()wix:[\w.~-]{8,}/g, to: "$1wix:(省略)" },
 ];
 
 function mask(text) {
