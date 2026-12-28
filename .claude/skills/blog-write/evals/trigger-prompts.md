@@ -27,6 +27,7 @@ note: description・本文の修正時に fresh session で全プロンプトを
 - 新しいブログのテーマを思いついたので相談したい（→ /core の核）
 - この主張をもっと掘りたい（→ /core の掘る工程）
 - 全体像を1枚で見たい（→ /core の地図）
+- 構成の案を2つ並べて見比べたい（→ /board）
 - 登壇の流れを組みたい（→ /presentation-write）
 - スライドの見出しと台詞を考えて（→ /presentation-write）
 - この主張の想定反論を出して（→ /review の critique）

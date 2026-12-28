@@ -41,6 +41,7 @@ argument-hint: "[テーマ] [core|deepen|map](任意)"
 
 発散（横に広げる）と深掘り（縦に厚くする）を1つの対話で行い、`$OUTPUT_DIR/thinking.md` を作る・更新する。**掘ることに専念し、記事の見出し構成やスライドの構成は設計しない**。詳細な手順・問いの例・thinking.md のテンプレートは [references/phase-deepen.md](references/phase-deepen.md) を読む。
 
+- 深掘りリストに入れる論点と駐車場へ送る論点の取捨は、`Skill` ツールで `board` を起動して板に出す（CLAUDE.md「議論の見せ方」）
 - critique は提案に留める（「主張を叩いておきますか」の一言）。著者が「叩いて」「反論ある？」「穴を見て」と言ったら、`Skill` ツールで `review` を引数 `"{日付付きのフォルダ名} critique"` で起動する（不変条件7）
 - 戻ってきた指摘の採否には「本質的」4条件（phase-deepen.md）を当てる
 

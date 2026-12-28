@@ -42,6 +42,7 @@ note: description・本文の修正時に fresh session で全プロンプトを
 - スライドの見出しと台詞を考えて（→ /presentation-write の書く工程）
 - Google スライドに組んで（→ 未実装。著者にそう伝えて止まる）
 - この主張の想定反論を出して（→ /review の critique）
+- 構成の案を2つ並べて見比べたい（→ /board）
 - 記事の中に入れる概念図を1枚描いて（→ /illustrate）
 - 本文は固まったので、ここから細かく直したい（→ /blog-revise）
 - この記事を公開層に反映して（→ /blog-promote）
