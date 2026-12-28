@@ -5,7 +5,9 @@
  * 背景: 板は議論が進むたびに更新する。LLM が毎回 HTML 全体を書くと遅く、見た目も揃わない。
  * LLM は板の中身を board.json に書くだけにし、残る・外れる・加わるの判定、チップの番号、
  * 前回から変わった所の印、語単位の差分、字数の計算、HTML への置換はこのスクリプトに寄せる。
- * 何を板に置くか・置かないかの規範は .claude/skills/board/references/board-spec.md を参照。
+ * 何を板に置くか・置かないかの規範は .claude/skills/board/references/html-board.md を参照。
+ * 取捨・並びの議論の主役はホワイトボードで、この板は文面の今と案（texts）に使う。lanes は、
+ * ホワイトボードを作れない環境で代わりに使う。
  *
  * 使い方:
  *   node .claude/skills/board/scripts/render-board.mjs <board.json> [--template <path>] [--out <path>]

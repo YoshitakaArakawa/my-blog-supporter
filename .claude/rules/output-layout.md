@@ -15,9 +15,10 @@ output/{yyyymmdd}_{テーマ}/           記事・登壇ごとの作業ディレ
   outline.md                         記事の見出し構成・資料接続（任意。最新が正）
   map.json                           地図の抽出結果（map.html の入力）
   map.html                           計画の見取り図（節目ごとに上書き。正本は Markdown 側）
-  board.json                         議論の板の中身（今と案・文面の今と案。/board が書く。最新が正）
-  board.html                         議論の板（/board の render-board.mjs の生成物。手で編集しない。決まったことは正本の Markdown に書く）
-  board.state.json                   板のチップの番号と前の版の中身（render-board.mjs が書く。手で編集しない。話題を切り替える時に消す）
+  whiteboard.json                    議論のホワイトボードとの結び付き（アーティファクトの URL と作成日。/board が書く。板の中身はアーティファクトの側にあり、決まったことは正本の Markdown に書く）
+  board.json                         文面の画面の中身（文面の今と案。/board が書く。最新が正。ホワイトボードを作れない環境では、取捨の図もここに書く）
+  board.html                         文面の画面（/board の render-board.mjs の生成物。手で編集しない。決まったことは正本の Markdown に書く）
+  board.state.json                   文面の画面の番号と前の版の中身（render-board.mjs が書く。手で編集しない。話題を切り替える時に消す）
   draft.md                           記事本文（AI版）
   preview/index.html                 draft.md の HTML プレビュー（scripts/render-preview.mjs の生成物。手で編集しない）
   experiments/                       構成の議論用に全文を組み直した案（{案名}.md と、render-preview.mjs --out で出した {案名}.html）。差分ではなく全文で見比べる。採用分は draft.md へ反映し、残す義務はない
@@ -44,7 +45,7 @@ output/{yyyymmdd}_{テーマ}/           記事・登壇ごとの作業ディレ
 
 ## 登壇（形式: 登壇）
 
-core.md・thinking.md・references.md・references/・map.json・map.html・board.json・board.html・board.state.json・review/ は上と同じ。outline.md・draft.md から先の代わりに、次を置く。
+core.md・thinking.md・references.md・references/・map.json・map.html・whiteboard.json・board.json・board.html・board.state.json・review/ は上と同じ。outline.md・draft.md から先の代わりに、次を置く。
 
 ```
 output/{yyyymmdd}_{テーマ}/
