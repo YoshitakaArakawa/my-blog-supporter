@@ -16,7 +16,7 @@ output/{yyyymmdd}_{テーマ}/           記事・登壇ごとの作業ディレ
   map.json                           地図の抽出結果（map.html の入力）
   map.html                           計画の見取り図（節目ごとに上書き。正本は Markdown 側）
   whiteboard.json                    議論のホワイトボードとの結び付き（アーティファクトの URL と作成日。/board が書く。板の中身はアーティファクトの側にあり、決まったことは正本の Markdown に書く）
-  board.json                         文面の画面の中身（文面の今と案。/board が書く。最新が正。ホワイトボードを作れない環境では、取捨の図もここに書く）
+  board.json                         文面の画面の中身（文面の今と案。/board が書く。最新が正）
   board.html                         文面の画面（/board の render-board.mjs の生成物。手で編集しない。決まったことは正本の Markdown に書く）
   board.state.json                   文面の画面の番号と前の版の中身（render-board.mjs が書く。手で編集しない。話題を切り替える時に消す）
   draft.md                           記事本文（AI版）

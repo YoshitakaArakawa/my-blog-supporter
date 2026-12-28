@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>{{TITLE}}</title>
-<meta name="claude:search" content="記事や登壇の構成・内容について、今と案を1画面に並べて選ぶための議論の板。残る・外れる・加わるを色で示し、番号付きのチップを押すと理由が1つだけ出る。案や画面は上のボタンで切り替える。">
+<meta name="claude:search" content="記事や登壇の文面（タイトル・要旨・見出し・応募文）の変更前後を、今と案の横並びで見比べる画面。消える語と加わる語に色を付け、字数を出す。番号の付いた場所を押すと、変える理由が下に1つだけ出る。">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* 配置の考え: 1画面に固定。上に題と切り替え、中央に図、下に理由の1行。色は 残る=無地 / 外れる=赤 / 加わる=緑 の3つ */
+/* 配置の考え: 上に題と切り替え、中央に今と案の横並び、下に理由の1行。長い文面は中央だけがスクロールする。色は 消える語=赤 / 加わる語=緑 */
 :root{
   --ground:#f2f5f6;--surface:#ffffff;--surface-2:#e8eef0;
   --ink:#101f27;--ink-soft:#41555f;--ink-mute:#6c808a;
@@ -56,47 +56,21 @@ h1{font-family:var(--serif);font-size:22px;font-weight:800;margin:0;line-height:
 .tab{border:0;background:transparent;border-radius:999px;padding:3px 14px;font-size:13.5px;cursor:pointer;color:var(--ink-soft);display:inline-flex;gap:6px;align-items:center}
 .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--rule)}
 .legend{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--ink-soft)}
-.legend .chip{cursor:default;padding:1px 10px;font-size:12.5px}
 .say{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--ink-soft)}
-.overflow-note{font-family:var(--mono);font-size:12px;padding:1px 8px;border-radius:4px;background:var(--drop);color:var(--ground)}
 
-/* 図の置き場 */
+/* 文面の置き場 */
 .stage{min-height:0;overflow:auto;background:var(--surface);border:1px solid var(--rule);border-radius:12px}
 .view{min-height:100%;display:flex;flex-direction:column}
-.planbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule-soft);align-items:center}
-.planbar .lead{font-size:12.5px;color:var(--ink-mute)}
-.plan-btn{border:1px solid var(--rule);background:var(--surface);border-radius:8px;padding:4px 12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;font-size:14px}
-.plan-btn .key{font-family:var(--mono);font-size:12.5px;color:var(--ink-mute)}
-.plan-btn[aria-pressed="true"]{border:2px solid var(--add);padding:3px 11px;font-weight:700}
 
-/* 今と案 */
-.lanes{flex:1;display:grid;grid-template-columns:minmax(72px,128px) minmax(0,1fr) minmax(0,1fr);grid-auto-rows:auto;align-content:start}
-.lanes > div{padding:10px 14px;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
-.lanes > .rowlabel{border-left:0;font-size:13px;color:var(--ink-soft);overflow-wrap:anywhere}
-.lanes > .col{border-top:0;font-family:var(--serif);font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface-2)}
-.lanes > .col.plan{box-shadow:inset 0 -2px 0 var(--add)}
-.lanes > .tray{background:var(--drop-wash)}
-.lanes > .rowlabel.tray{color:var(--drop)}
-.lanes .empty{color:var(--ink-mute);font-size:13px}
-
-/* チップと印 */
-.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* 場所のボタンと印 */
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 7px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);font-size:14px;line-height:1.5;cursor:pointer;text-align:left;overflow-wrap:anywhere}
 .chip .n{font-family:var(--mono);font-size:11.5px;color:var(--ink-mute);min-width:1.2em;text-align:center}
-.chip.add{background:var(--add-wash);border-color:var(--add);color:var(--add);font-weight:500}
-.chip.add .n{color:var(--add)}
-.chip.drop{background:var(--drop-wash);border-color:var(--drop);color:var(--drop)}
-.chip.drop .t{text-decoration:line-through}
-.chip.drop .n{color:var(--drop)}
-.chip .from{font-family:var(--mono);font-size:11px;color:var(--mark);white-space:nowrap}
-button.chip:hover,.plan-btn:hover{box-shadow:0 0 0 2px var(--rule)}
+button.chip:hover{box-shadow:0 0 0 2px var(--rule)}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .chip.on{box-shadow:0 0 0 2px var(--ink)}
-.sep{color:var(--ink-mute);font-family:var(--mono)}
 .tag{font-family:var(--mono);font-size:11px;letter-spacing:.02em;padding:1px 6px;border-radius:4px;white-space:nowrap;font-weight:500;text-decoration:none}
 .tag.ai{border:1px solid var(--mark);color:var(--mark);background:var(--mark-wash)}
 .tag.author{border:1px solid var(--ink-mute);color:var(--ink-soft);background:var(--surface-2)}
-.tag.rec{background:var(--ink);color:var(--ground)}
 .tag.over{background:var(--drop);color:var(--ground)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--mark);flex:none;display:inline-block}
 
@@ -115,8 +89,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .txt del{background:var(--drop-wash);color:var(--drop);text-decoration:line-through;border-radius:3px;padding:0 1px}
 .txt ins{background:var(--add-wash);color:var(--add);text-decoration:none;font-weight:500;border-radius:3px;padding:0 1px}
+.empty{color:var(--ink-mute);font-size:13px}
 .rows .count{font-family:var(--mono);font-size:12px;color:var(--ink-mute);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.free{flex:1;padding:14px 16px}
 
 /* 理由の1行 */
 .detail{background:var(--surface-2);border-radius:10px;padding:10px 16px;min-height:62px;display:flex;gap:12px;align-items:baseline}
@@ -129,10 +103,10 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .board{height:auto}
   .stage{overflow:visible}
   .say{margin-left:0}
-  .lanes,.rows,.pair{grid-template-columns:1fr}
-  .lanes > div,.rows > div,.pair > div{border-left:0}
-  .lanes > .col:first-child,.rows > .col:first-child{display:none}
-  .overflow-note{display:none}
+  .rows,.pair{grid-template-columns:1fr}
+  .rows > div,.pair > div{border-left:0}
+  .rows > .col{display:none}
+  .rows > .cell::before{content:attr(data-side);display:block;font-family:var(--serif);font-weight:600;font-size:13px;color:var(--ink-mute);margin-bottom:2px}
 }
 </style>
 </head>
@@ -143,7 +117,6 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <h1>{{TITLE}}</h1>
     <!-- TABS:START --><!-- TABS:END -->
     <div class="legend"><!-- LEGEND:START --><!-- LEGEND:END --></div>
-    <span class="overflow-note" id="overflow" hidden>1画面に収まっていない</span>
     <div class="say" id="say"></div>
   </header>
 
@@ -151,7 +124,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 <!-- VIEWS:START --><!-- VIEWS:END -->
   </main>
 
-  <footer class="detail" id="detail" aria-live="polite"><p class="hint">番号の付いたチップを押すと、理由がここに1つだけ出る。</p></footer>
+  <footer class="detail" id="detail" aria-live="polite"><p class="hint">番号の付いた場所を押すと、変える理由がここに1つだけ出る。</p></footer>
 
 </div>
 <script>
@@ -160,11 +133,10 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   const stage = document.getElementById("stage");
   const detail = document.getElementById("detail");
   const say = document.getElementById("say");
-  const note = document.getElementById("overflow");
   const hint = detail.innerHTML;
   const KEY = "board:" + document.title;
 
-  // 開いていた画面と案を覚えておく（更新でページが読み込み直されても同じ所に戻す）。使えない環境では何もしない
+  // 開いていた画面を覚えておく（更新でページが読み込み直されても同じ所に戻す）。使えない環境では何もしない
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { kept = {}; }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* 保存できなくても動く */ } };
@@ -175,23 +147,11 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     if (n) { const s = document.createElement("span"); s.className = "n"; s.textContent = n; detail.append(s); }
     const p = document.createElement("p"); p.textContent = text; detail.append(p);
   };
-  const checkOverflow = () => { note.hidden = !(stage.scrollHeight > stage.clientHeight + 2); };
-
-  const showPlan = (view, key) => {
-    const btns = all(".plan-btn", view);
-    const k = btns.some((b) => b.dataset.plan === key) ? key : (view.dataset.plan || "");
-    btns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.plan === k ? "true" : "false"));
-    all(".lanes", view).forEach((g) => { g.hidden = g.dataset.plan !== k; });
-    checkOverflow();
-    return k;
-  };
   const showPlace = (view, i) => {
     const btns = all(".place-btn", view);
-    if (!btns.length) return;
     const k = btns.some((b) => b.dataset.place === i) ? i : btns[0].dataset.place;
     btns.forEach((b) => b.classList.toggle("on", b.dataset.place === k));
     all(".pair", view).forEach((g) => { g.hidden = g.dataset.place !== k; });
-    checkOverflow();
   };
   const showView = (id) => {
     const views = all(".view");
@@ -199,35 +159,21 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     views.forEach((x) => { x.hidden = x !== v; });
     all(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.view === v.dataset.view ? "true" : "false"));
     say.textContent = v.dataset.say || "";
-    all(".chip.on", v).forEach((c) => { if (!c.classList.contains("place-btn")) c.classList.remove("on"); });
+    all(".place-btn.on", v).forEach((c) => c.classList.remove("on"));
     showDetail(null, null);
-    showPlan(v, (kept.plans || {})[v.dataset.view]);
     if (v.querySelector(".pair")) showPlace(v, "0");
     stage.scrollTop = 0;
-    checkOverflow();
     return v.dataset.view;
   };
 
   all(".tab").forEach((t) => t.addEventListener("click", () => { kept.view = showView(t.dataset.view); keep(); }));
-  all(".plan-btn").forEach((b) => b.addEventListener("click", () => {
-    const view = b.closest(".view");
-    kept.plans = kept.plans || {};
-    kept.plans[view.dataset.view] = showPlan(view, b.dataset.plan);
-    keep();
-    showDetail(b.dataset.plan, b.dataset.why || null);
-  }));
   all(".place-btn").forEach((b) => b.addEventListener("click", () => {
-    showPlace(b.closest(".view"), b.dataset.place);
+    const view = b.closest(".view");
+    if (view.querySelector(".pair")) showPlace(view, b.dataset.place);
+    else all(".place-btn", view).forEach((c) => c.classList.toggle("on", c === b));
     showDetail(b.dataset.n, b.dataset.why || null);
   }));
-  all("button.chip:not(.place-btn)").forEach((b) => b.addEventListener("click", () => {
-    const view = b.closest(".view");
-    all(".chip:not(.place-btn)", view).forEach((c) => c.classList.toggle("on", c.dataset.n === b.dataset.n));
-    showDetail(b.dataset.n, b.dataset.why || b.dataset.text);
-  }));
-  addEventListener("resize", checkOverflow);
   showView(kept.view);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(checkOverflow);
 })();
 </script>
 </body>

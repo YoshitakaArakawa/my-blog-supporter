@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 /**
- * render-board.mjs — 議論の板（board.html）を board.json から決定的にレンダリングする
+ * render-board.mjs — 文面の見比べの画面（board.html）を board.json から決定的にレンダリングする
  *
- * 背景: 板は議論が進むたびに更新する。LLM が毎回 HTML 全体を書くと遅く、見た目も揃わない。
- * LLM は板の中身を board.json に書くだけにし、残る・外れる・加わるの判定、チップの番号、
- * 前回から変わった所の印、語単位の差分、字数の計算、HTML への置換はこのスクリプトに寄せる。
- * 何を板に置くか・置かないかの規範は .claude/skills/board/references/html-board.md を参照。
- * 取捨・並びの議論の主役はホワイトボードで、この板は文面の今と案（texts）に使う。lanes は、
- * ホワイトボードを作れない環境で代わりに使う。
+ * 背景: 取捨・並び・立ち位置の議論はホワイトボードに描く。ホワイトボードは、文面のどの語が消えて
+ * どの語が加わったかを見せられないので、文面の変更前後だけをこの画面で見比べる。LLM は今と案の
+ * 文面を board.json に書くだけにし、語単位の差分、字数、前回から変わった所の印、HTML への置換は
+ * このスクリプトに寄せる。書き方の規範は .claude/skills/board/references/html-board.md を参照。
  *
  * 使い方:
  *   node .claude/skills/board/scripts/render-board.mjs <board.json> [--template <path>] [--out <path>]
@@ -15,8 +13,8 @@
  *   --out      省略時: board.json と同じディレクトリの board.html
  *
  * 書き出すもの:
- *   board.html        板。1画面に収める前提の HTML
- *   board.state.json  board.json と同じディレクトリ。チップの番号の対応と、前の版（rev）の中身。
+ *   board.html        今と案を横に並べた画面
+ *   board.state.json  board.json と同じディレクトリ。場所の番号の対応と、前の版（rev）の中身。
  *                     番号を版をまたいで変えないためと、前回から変わった所に印を付けるために使う。手で編集しない
  *
  * 依存: Node 標準モジュールのみ（fs / path / url）。npm install 不要。
@@ -26,57 +24,25 @@
  * ---------------------------------------------------------------------------
  * {
  *   "meta": {
- *     "title": string,             // 板の題。数語
+ *     "title": string,             // 画面の題。数語
  *     "rev": number,               // 版。著者に見せる更新のたびに 1 増やす（1 始まりの整数）
  *     "updated": string            // yyyymmdd
  *   },
- *   "views": [ ... ]               // 画面。1〜4個。2個以上なら上に切り替えのボタンが出る
- * }
- *
- * by は "ai"（AI の案）か "author"（著者が言ったことの写し）。
- *
- * 1) lanes — 今と案の対比。段ごとにトピックのチップを並べる
- * {
- *   "type": "lanes",
- *   "id": string,                  // 英小文字・数字・ハイフン。版をまたいで変えない
- *   "label": string,               // 切り替えのボタンに出る名前。数語
- *   "rows": [{ "label": string, "ordered": boolean }],   // 段。ordered は並び順に意味がある段
- *   "now": {
- *     "label": string,             // 例: "今"
- *     "cells": [ [string, ...], ... ]      // rows と同じ数。チップの語
- *   },
- *   "plans": [{                    // 案。1〜4個。2個以上なら案の切り替えのボタンが出る
- *     "key": string,               // "A" "B" など。返事で使う
- *     "label": string,             // 案の名前。数語
- *     "by": "ai"|"author",
- *     "recommended": boolean,      // 推奨は1つまで。最初に開く案になる
- *     "why": string|null,          // この案の理由（1〜2文）。案のボタンを押すと下に出る
- *     "cells": [ [string, ...], ... ],     // rows と同じ数
- *     "whys": { "<チップの語>": string },  // この案での理由（加えた・外した・動かした理由）。無ければ {}
- *     "author": [string]           // この案のチップのうち、著者が言ったものの語。無ければ []
- *   }],
- *   "whys": { "<チップの語>": string }     // どの案でも同じ説明（そのチップが何か）。無ければ {}
- * }
- * チップは語の完全一致で同じものとみなす。残る・外れる・加わる・段が移るは、今との比較でスクリプトが
- * 判定する。今にあって案のどの段にも無いチップは、「外したもの」の段にスクリプトが集める。
- *
- * 2) texts — 短い文面の今と案
- * {
- *   "type": "texts", "id": string, "label": string,
- *   "rows": [{
- *     "place": string,             // 場所（タイトル・要旨・見出しなど）
- *     "now": string|null,          // 今の文面。新規なら null
- *     "plan": string|null,         // 案の文面。案が無ければ null
- *     "by": "ai"|"author"|null,    // plan があれば必須
- *     "limit": number|null,        // 字数の上限。無ければ null
- *     "why": string|null           // 変える理由（1〜2文）。場所を押すと下に出る
+ *   "views": [{                    // 文面のまとまり。1〜4個。2個以上なら上に切り替えのボタンが出る
+ *     "id": string,                // 英小文字・数字・ハイフン。版をまたいで変えない
+ *     "label": string,             // 切り替えのボタンに出る名前。数語
+ *     "rows": [{
+ *       "place": string,           // 場所（タイトル・要旨・見出しなど）。まとまりの中で重複させない
+ *       "now": string|null,        // 今の文面。新規なら null
+ *       "plan": string|null,       // 案の文面。案が無ければ null
+ *       "by": "ai"|"author"|null,  // plan があれば必須。"ai" は AI の案、"author" は著者が言ったことの写し
+ *       "limit": number|null,      // 字数の上限。無ければ null
+ *       "why": string|null         // 変える理由（1〜2文）。場所を押すと下に出る
+ *     }]
  *   }]
  * }
  * 消える語・加わる語の色付けと字数（改行を除いた文字数）はスクリプトが計算する。
  * 文面が短ければ全部の場所を1つの表に、長ければ場所を1つずつ切り替えて出す。
- *
- * 3) html — 上の型に合わない形の図を手書きする逃げ道。テンプレートの class（chips / chip 等）を使う
- * { "type": "html", "id": string, "label": string, "html": string }
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -87,13 +53,8 @@ const SKILL_DIR = path.resolve(SCRIPT_DIR, "..");
 const ROOT = path.resolve(SKILL_DIR, "../../..");            // リポジトリルート（出力パスの表示用）
 const DEFAULT_TEMPLATE = path.join(SKILL_DIR, "templates/board-template.html");
 
-// 画面と案の切り替えは、ボタンが1行に並ぶ数まで。5つ以上は見比べられない（先に絞る）
+// 画面の切り替えは、ボタンが1行に並ぶ数まで
 const MAX_VIEWS = 4;
-const MAX_PLANS = 4;
-// チップは語。これより長いと文になり、1画面に収まらなくなる
-const CHIP_WARN_CHARS = 16;
-// 1列のチップがこれを超えると、ふつうの画面の高さでは1画面に収まらない恐れがある
-const COLUMN_WARN_CHIPS = 18;
 // 理由は下の1行に出す。これより長いと1行に収まらない
 const WHY_WARN_CHARS = 120;
 // 文面の合計がこの字数以下なら、全部の場所を1つの表で出す。超えたら場所を1つずつ切り替える
@@ -144,7 +105,6 @@ function validate(doc) {
   const errs = [];
   const isStr = (v) => typeof v === "string" && v !== "";
   const isBy = (v) => v === "ai" || v === "author";
-  const isMap = (v) => v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string");
 
   if (!doc || typeof doc !== "object") return ["board.json がオブジェクトではない"];
   if (!doc.meta || !isStr(doc.meta.title)) errs.push("meta.title が無い");
@@ -163,59 +123,18 @@ function validate(doc) {
     else ids.add(v.id);
     if (!isStr(v?.label)) errs.push(`${at}.label が無い`);
 
-    switch (v?.type) {
-      case "lanes": {
-        if (!Array.isArray(v.rows) || v.rows.length === 0) { errs.push(`${at}.rows が無い`); break; }
-        v.rows.forEach((r, k) => { if (!isStr(r?.label)) errs.push(`${at}.rows[${k}].label が無い`); });
-        const checkCells = (cells, where) => {
-          if (!Array.isArray(cells) || cells.length !== v.rows.length) {
-            errs.push(`${where}.cells は rows と同じ数（${v.rows.length}）の配列`);
-            return;
-          }
-          cells.forEach((cell, k) => {
-            if (!Array.isArray(cell) || !cell.every(isStr)) errs.push(`${where}.cells[${k}] は文字列の配列（チップの語）`);
-            else if (new Set(cell).size !== cell.length) errs.push(`${where}.cells[${k}] に同じ語のチップが2つある`);
-          });
-        };
-        if (!v.now || !isStr(v.now.label)) errs.push(`${at}.now.label が無い`);
-        checkCells(v.now?.cells, `${at}.now`);
-        if (!isMap(v.whys ?? {})) errs.push(`${at}.whys は { "チップの語": "理由" } の形`);
-        if (!Array.isArray(v.plans) || v.plans.length < 1 || v.plans.length > MAX_PLANS) {
-          errs.push(`${at}.plans は 1〜${MAX_PLANS} 個`);
-          break;
-        }
-        const keys = new Set();
-        v.plans.forEach((p, j) => {
-          const pat = `${at}.plans[${j}]`;
-          if (!isStr(p?.key)) errs.push(`${pat}.key が無い`);
-          else if (keys.has(p.key)) errs.push(`${pat}.key が重複している: ${p.key}`);
-          else keys.add(p.key);
-          if (!isStr(p?.label)) errs.push(`${pat}.label が無い`);
-          if (!isBy(p?.by)) errs.push(`${pat}.by は "ai" か "author"`);
-          checkCells(p?.cells, pat);
-          if (!isMap(p?.whys ?? {})) errs.push(`${pat}.whys は { "チップの語": "理由" } の形`);
-          if (!(Array.isArray(p?.author ?? []) && (p?.author ?? []).every(isStr))) errs.push(`${pat}.author は語の配列`);
-        });
-        if (v.plans.filter((p) => p?.recommended).length > 1) errs.push(`${at} の推奨（recommended）は1つまで`);
-        break;
-      }
-      case "texts": {
-        if (!Array.isArray(v.rows) || v.rows.length === 0) { errs.push(`${at}.rows が無い`); break; }
-        v.rows.forEach((r, k) => {
-          if (!isStr(r?.place)) errs.push(`${at}.rows[${k}].place が無い`);
-          if (!isStr(r?.now) && !isStr(r?.plan)) errs.push(`${at}.rows[${k}] は now か plan のどちらかが要る`);
-          if (isStr(r?.plan) && !isBy(r?.by)) errs.push(`${at}.rows[${k}].by は "ai" か "author"（plan があれば必須）`);
-          if (r?.limit != null && !(Number.isInteger(r.limit) && r.limit > 0)) errs.push(`${at}.rows[${k}].limit は正の整数か null`);
-        });
-        if (new Set(v.rows.map((r) => r?.place)).size !== v.rows.length) errs.push(`${at}.rows に同じ place が2つある`);
-        break;
-      }
-      case "html":
-        if (!isStr(v.html)) errs.push(`${at}.html が無い`);
-        break;
-      default:
-        errs.push(`${at}.type は lanes / texts / html のどれか（今: ${JSON.stringify(v?.type)}）`);
+    if (v?.type != null && v.type !== "texts") {
+      errs.push(`${at}.type は書かないか "texts"（今: ${JSON.stringify(v.type)}）。取捨・並びの図はホワイトボードに描く`);
+      return;
     }
+    if (!Array.isArray(v?.rows) || v.rows.length === 0) { errs.push(`${at}.rows が無い`); return; }
+    v.rows.forEach((r, k) => {
+      if (!isStr(r?.place)) errs.push(`${at}.rows[${k}].place が無い`);
+      if (!isStr(r?.now) && !isStr(r?.plan)) errs.push(`${at}.rows[${k}] は now か plan のどちらかが要る`);
+      if (isStr(r?.plan) && !isBy(r?.by)) errs.push(`${at}.rows[${k}].by は "ai" か "author"（plan があれば必須）`);
+      if (r?.limit != null && !(Number.isInteger(r.limit) && r.limit > 0)) errs.push(`${at}.rows[${k}].limit は正の整数か null`);
+    });
+    if (new Set(v.rows.map((r) => r?.place)).size !== v.rows.length) errs.push(`${at}.rows に同じ place が2つある`);
   });
   return errs;
 }
@@ -284,119 +203,7 @@ function renderSide(segs, side) {
   return html;
 }
 
-/** base と plan の両方にあるチップのうち、相対的な順序が保たれているもの（最長共通部分列）を返す */
-function keptInOrder(base, plan) {
-  const n = base.length;
-  const m = plan.length;
-  const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      L[i][j] = base[i] === plan[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-    }
-  }
-  const kept = new Set();
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (base[i] === plan[j]) { kept.add(base[i]); i++; j++; }
-    else if (L[i + 1][j] >= L[i][j + 1]) i++;
-    else j++;
-  }
-  return kept;
-}
-
 // ---------- 画面の描画 ----------
-
-/** チップの語 → 段の番号 */
-function rowOf(cells) {
-  const map = new Map();
-  cells.forEach((cell, ri) => cell.forEach((t) => { if (!map.has(t)) map.set(t, ri); }));
-  return map;
-}
-
-function renderLanes(v, ctx) {
-  const { num, baseView, warnings } = ctx;
-  const nowRow = rowOf(v.now.cells);
-  const baseNow = baseView ? rowOf(baseView.now.cells) : null;
-  const viewWhys = v.whys ?? {};
-  const def = v.plans.find((p) => p.recommended) ?? v.plans[0];
-
-  const chip = (text, { state, from, why, by, changed }) => {
-    const f = from ? `<span class="from">${esc(from)}</span>` : "";
-    const cls = state === "add" ? " add" : state === "drop" ? " drop" : "";
-    const w = why ? ` data-why="${esc(why)}"` : "";
-    return `<button type="button" class="chip${cls}" data-n="${num(text)}" data-text="${esc(text)}"${w}><span class="n">${num(text)}</span><span class="t">${esc(text)}</span>${f}${byTag(by)}${changed ? DOT : ""}</button>`;
-  };
-  const cellHtml = (chips, ordered) => (chips.length
-    ? `<div class="chips">${chips.join(ordered ? `<span class="sep">›</span>` : "")}</div>`
-    : `<span class="empty">なし</span>`);
-
-  let firstDrop = null;
-  let firstAdd = null;
-
-  const grids = v.plans.map((p) => {
-    const planRow = rowOf(p.cells);
-    const basePlan = baseView ? baseView.plans.find((b) => b.key === p.key) : null;
-    const basePlanRow = basePlan ? rowOf(basePlan.cells) : null;
-    const whyOf = (t) => (p.whys ?? {})[t] ?? viewWhys[t] ?? null;
-    const authored = new Set(p.author ?? []);
-
-    let g = `\n    <div class="lanes" data-plan="${esc(p.key)}"${p === def ? "" : " hidden"}>`;
-    g += `\n      <div class="col rowlabel"></div><div class="col">${esc(v.now.label)}</div><div class="col plan">${esc(p.label)}${p.recommended ? `<span class="tag rec">推奨</span>` : ""}${byTag(p.by)}</div>`;
-
-    v.rows.forEach((r, ri) => {
-      const stayed = r.ordered ? keptInOrder(v.now.cells[ri], p.cells[ri]) : null;
-      const nowChips = v.now.cells[ri].map((t) => {
-        const dropped = !planRow.has(t);
-        if (dropped && p === def && firstDrop == null) firstDrop = num(t);
-        return chip(t, { state: dropped ? "drop" : "keep", why: whyOf(t), changed: baseNow ? !baseNow.has(t) : false });
-      });
-      const planChips = p.cells[ri].map((t) => {
-        const changed = basePlanRow ? basePlanRow.get(t) !== ri : false;
-        const by = authored.has(t) ? "author" : null;
-        if (!nowRow.has(t)) {
-          if (p === def && firstAdd == null) firstAdd = num(t);
-          return chip(t, { state: "add", why: whyOf(t), by, changed });
-        }
-        if (nowRow.get(t) !== ri) return chip(t, { state: "keep", from: `← ${v.rows[nowRow.get(t)].label}`, why: whyOf(t), by, changed });
-        const moved = r.ordered && !stayed.has(t);
-        return chip(t, { state: "keep", from: moved ? "↕ 順序" : null, why: whyOf(t), by, changed });
-      });
-      if (Math.max(nowChips.length, planChips.length) > COLUMN_WARN_CHIPS) {
-        warnings.push(`「${v.label}」の段「${r.label}」はチップが多い（${Math.max(nowChips.length, planChips.length)}個）。1画面に収まらない恐れがある`);
-      }
-      g += `\n      <div class="rowlabel">${esc(r.label)}</div><div>${cellHtml(nowChips, r.ordered)}</div><div>${cellHtml(planChips, r.ordered)}</div>`;
-    });
-
-    // 外したもの: 今にあって、この案のどの段にも無いチップ
-    const dropped = [...nowRow.keys()].filter((t) => !planRow.has(t));
-    if (dropped.length) {
-      const chips = dropped.map((t) => chip(t, { state: "drop", why: whyOf(t), changed: basePlanRow ? basePlanRow.has(t) : false }));
-      g += `\n      <div class="rowlabel tray">外したもの</div><div class="tray"></div><div class="tray">${cellHtml(chips, false)}</div>`;
-    }
-    return `${g}\n    </div>`;
-  });
-
-  // 案の切り替え（案が2つ以上の時だけ）
-  let planbar = "";
-  if (v.plans.length > 1) {
-    const btns = v.plans.map((p) => {
-      const isNew = baseView && !baseView.plans.some((b) => b.key === p.key);
-      const w = p.why ? ` data-why="${esc(p.why)}"` : "";
-      return `<button type="button" class="plan-btn" data-plan="${esc(p.key)}" aria-pressed="${p === def}"${w}><span class="key">${esc(p.key)}</span>${esc(p.label)}${p.recommended ? `<span class="tag rec">推奨</span>` : ""}${isNew ? DOT : ""}</button>`;
-    }).join("");
-    planbar = `\n    <div class="planbar"><span class="lead">案を切り替える</span>${btns}</div>`;
-  }
-
-  // 返事の仕方の例。実際の番号と案の名前から作る
-  const says = [];
-  if (firstDrop != null) says.push(`「${firstDrop} は残して」`);
-  if (firstAdd != null) says.push(`「${firstAdd} は要らない」`);
-  if (v.plans.length > 1) says.push(`「${(v.plans.find((p) => p !== def) ?? def).key} で」`);
-  const say = says.length ? `口で返す: ${says.join("")}` : "";
-
-  return `  <section class="view" data-view="${esc(v.id)}" data-plan="${esc(def.key)}" data-say="${esc(say)}" hidden>${planbar}${grids.join("")}\n  </section>`;
-}
 
 function renderTexts(v, ctx) {
   const { num, baseView, warnings } = ctx;
@@ -437,8 +244,8 @@ function renderTexts(v, ctx) {
     body = `\n    <div class="rows">\n      <div class="col place"></div><div class="col">今</div><div class="col">案</div>`;
     for (const x of rows) {
       body += `\n      <div class="place">${placeBtn(x, "")}</div>`;
-      body += `<div>${x.nowHtml}${x.nowCount ? `<div class="count">${x.nowCount.html}</div>` : ""}</div>`;
-      body += `<div>${x.planHtml}${x.hasPlan ? `<div class="count">${x.planCount.html}${byTag(x.r.by)}</div>` : ""}</div>`;
+      body += `<div class="cell" data-side="今">${x.nowHtml}${x.nowCount ? `<div class="count">${x.nowCount.html}</div>` : ""}</div>`;
+      body += `<div class="cell" data-side="案">${x.planHtml}${x.hasPlan ? `<div class="count">${x.planCount.html}${byTag(x.r.by)}</div>` : ""}</div>`;
     }
     body += `\n    </div>`;
   } else {
@@ -451,10 +258,6 @@ function renderTexts(v, ctx) {
     }
   }
   return `  <section class="view" data-view="${esc(v.id)}" data-say="${esc(say)}" hidden>${body}\n  </section>`;
-}
-
-function renderHtml(v) {
-  return `  <section class="view" data-view="${esc(v.id)}" data-say="" hidden>\n    <div class="free">${v.html}</div>\n  </section>`;
 }
 
 // ---------- メイン ----------
@@ -492,7 +295,7 @@ if (errs.length) {
   process.exit(1);
 }
 
-// 状態: チップの番号と、前の版の中身。壊れていたら捨てて作り直す（番号は振り直しになる）
+// 状態: 場所の番号と、前の版の中身。壊れていたら捨てて作り直す（番号は振り直しになる）
 const statePath = path.join(path.dirname(src), "board.state.json");
 let state = { numbers: {}, last: null, base: null };
 if (fs.existsSync(statePath)) {
@@ -518,17 +321,14 @@ const numberer = (viewId) => {
 };
 
 for (const v of doc.views) {
-  if (v.type !== "lanes") continue;
-  const texts = new Set([...v.now.cells.flat(), ...v.plans.flatMap((p) => p.cells.flat())]);
-  for (const t of texts) if (len(t) > CHIP_WARN_CHARS) warnings.push(`チップが長い（${len(t)}字）: 「${t}」。語にして、説明は whys に回す`);
-  const whys = [...Object.values(v.whys ?? {}), ...v.plans.flatMap((p) => [p.why ?? "", ...Object.values(p.whys ?? {})])];
-  for (const w of whys) if (len(w) > WHY_WARN_CHARS) warnings.push(`理由が長い（${len(w)}字）: 「${w.slice(0, 20)}…」。1〜2文にする`);
+  for (const r of v.rows) {
+    if (r.why && len(r.why) > WHY_WARN_CHARS) warnings.push(`理由が長い（${len(r.why)}字）: 「${r.why.slice(0, 20)}…」。1〜2文にする`);
+  }
 }
 
 const viewsHtml = doc.views.map((v, i) => {
-  const baseView = base ? (base.views ?? []).find((b) => b.id === v.id && b.type === v.type) ?? null : null;
-  const ctx = { num: numberer(v.id), baseView, warnings };
-  const h = v.type === "lanes" ? renderLanes(v, ctx) : v.type === "texts" ? renderTexts(v, ctx) : renderHtml(v);
+  const baseView = base ? (base.views ?? []).find((b) => b.id === v.id && Array.isArray(b.rows)) ?? null : null;
+  const h = renderTexts(v, { num: numberer(v.id), baseView, warnings });
   // 最初の画面は、スクリプトが動かない環境でも見えるようにしておく
   return i === 0 ? h.replace(/(<section class="view"[^>]*) hidden>/, "$1>") : h;
 }).join("\n");
@@ -540,13 +340,8 @@ const tabs = doc.views.length > 1
   }).join("")}</nav>`
   : "";
 
-const usedBy = new Set();
-for (const v of doc.views) {
-  if (v.type === "lanes") v.plans.forEach((p) => { usedBy.add(p.by); if ((p.author ?? []).length) usedBy.add("author"); });
-  if (v.type === "texts") v.rows.forEach((r) => r.by && usedBy.add(r.by));
-}
-const legend = [];
-if (doc.views.some((v) => v.type !== "html")) legend.push(`<span class="chip">残る</span>`, `<span class="chip drop"><span class="t">外れる</span></span>`, `<span class="chip add">加わる</span>`);
+const usedBy = new Set(doc.views.flatMap((v) => v.rows.map((r) => r.by).filter(Boolean)));
+const legend = [`<span class="txt"><del>消える語</del></span>`, `<span class="txt"><ins>加わる語</ins></span>`];
 if (base) legend.push(`<span>${DOT} 前回から変わった</span>`);
 if (usedBy.has("ai")) legend.push(`<span>${byTag("ai")} AI が書いた案</span>`);
 if (usedBy.has("author")) legend.push(`<span>${byTag("author")} 著者が言ったこと</span>`);
@@ -562,6 +357,6 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html, "utf8");
 fs.writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 
-console.log(`板を書き出しました: ${path.relative(ROOT, out).split(path.sep).join("/")}`);
+console.log(`文面の画面を書き出しました: ${path.relative(ROOT, out).split(path.sep).join("/")}`);
 console.log(`  版 ${doc.meta.rev} / 画面 ${doc.views.length} 件${base ? ` / 版 ${base.meta?.rev} からの変化に印を付けた` : ""}`);
 for (const w of warnings) console.log(`  注意: ${w}`);
