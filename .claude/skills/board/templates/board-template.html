@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>{{TITLE}}</title>
-<meta name="claude:search" content="記事や登壇の構成・内容について、今と案を並べて選ぶための議論の板。トピックの取捨、並び、短い文面の今と案、決めることを1枚に置く。読んで選ぶページで、入力欄はない。">
+<meta name="claude:search" content="記事や登壇の構成・内容について、今と案を1画面に並べて選ぶための議論の板。残る・外れる・加わるを色で示し、番号付きのチップを押すと理由が1つだけ出る。案や画面は上のボタンで切り替える。">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* 配置の考え: 上から board.json の blocks の順。色は 残る=無地 / 外れる=赤 / 加わる=緑 の3つ。印は AI案・著者・推奨 */
+/* 配置の考え: 1画面に固定。上に題と切り替え、中央に図、下に理由の1行。色は 残る=無地 / 外れる=赤 / 加わる=緑 の3つ */
 :root{
   --ground:#f2f5f6;--surface:#ffffff;--surface-2:#e8eef0;
   --ink:#101f27;--ink-soft:#41555f;--ink-mute:#6c808a;
@@ -43,111 +43,192 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px;margin:0 auto;padding:40px 24px 88px;display:flex;flex-direction:column;gap:44px}
-h1,h2,h3{font-family:var(--serif);text-wrap:balance;margin:0;line-height:1.35}
-h1{font-size:clamp(26px,4vw,38px);font-weight:800}
-h2{font-size:clamp(19px,2.6vw,24px);font-weight:600}
-h3{font-size:16px;font-weight:600}
-p{margin:0}
-.head{display:flex;flex-direction:column;gap:14px}
-.lede{color:var(--ink-soft);max-width:44em;margin-top:10px}
-.meta{font-family:var(--mono);font-size:12.5px;color:var(--ink-mute)}
-.legend{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--ink-soft)}
-.sec{display:flex;flex-direction:column;gap:16px}
-.sec > .note{color:var(--ink-soft);max-width:48em}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button{font:inherit;color:inherit}
+.board{height:100%;min-height:480px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 20px}
+h1{font-family:var(--serif);font-size:22px;font-weight:800;margin:0;line-height:1.3;text-wrap:balance}
+
+/* 上の帯 */
+.top{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;padding:3px;background:var(--surface-2);border-radius:999px}
+.tab{border:0;background:transparent;border-radius:999px;padding:3px 14px;font-size:13.5px;cursor:pointer;color:var(--ink-soft);display:inline-flex;gap:6px;align-items:center}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--rule)}
+.legend{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--ink-soft)}
+.legend .chip{cursor:default;padding:1px 10px;font-size:12.5px}
+.say{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--ink-soft)}
+.overflow-note{font-family:var(--mono);font-size:12px;padding:1px 8px;border-radius:4px;background:var(--drop);color:var(--ground)}
+
+/* 図の置き場 */
+.stage{min-height:0;overflow:auto;background:var(--surface);border:1px solid var(--rule);border-radius:12px}
+.view{min-height:100%;display:flex;flex-direction:column}
+.planbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule-soft);align-items:center}
+.planbar .lead{font-size:12.5px;color:var(--ink-mute)}
+.plan-btn{border:1px solid var(--rule);background:var(--surface);border-radius:8px;padding:4px 12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;font-size:14px}
+.plan-btn .key{font-family:var(--mono);font-size:12.5px;color:var(--ink-mute)}
+.plan-btn[aria-pressed="true"]{border:2px solid var(--add);padding:3px 11px;font-weight:700}
+
+/* 今と案 */
+.lanes{flex:1;display:grid;grid-template-columns:minmax(72px,128px) minmax(0,1fr) minmax(0,1fr);grid-auto-rows:auto;align-content:start}
+.lanes > div{padding:10px 14px;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
+.lanes > .rowlabel{border-left:0;font-size:13px;color:var(--ink-soft);overflow-wrap:anywhere}
+.lanes > .col{border-top:0;font-family:var(--serif);font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface-2)}
+.lanes > .col.plan{box-shadow:inset 0 -2px 0 var(--add)}
+.lanes > .tray{background:var(--drop-wash)}
+.lanes > .rowlabel.tray{color:var(--drop)}
+.lanes .empty{color:var(--ink-mute);font-size:13px}
 
 /* チップと印 */
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 7px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);font-size:14px;line-height:1.5;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.chip .n{font-family:var(--mono);font-size:11.5px;color:var(--ink-mute);min-width:1.2em;text-align:center}
 .chip.add{background:var(--add-wash);border-color:var(--add);color:var(--add);font-weight:500}
-.chip.drop{background:var(--drop-wash);border-color:var(--drop);color:var(--drop);text-decoration:line-through}
-.chip .n{font-family:var(--mono);font-size:11.5px;color:var(--ink-mute);text-decoration:none}
 .chip.add .n{color:var(--add)}
+.chip.drop{background:var(--drop-wash);border-color:var(--drop);color:var(--drop)}
+.chip.drop .t{text-decoration:line-through}
+.chip.drop .n{color:var(--drop)}
 .chip .from{font-family:var(--mono);font-size:11px;color:var(--mark);white-space:nowrap}
-.chip .cnote{font-size:12px;color:var(--ink-mute);font-weight:400}
+button.chip:hover,.plan-btn:hover{box-shadow:0 0 0 2px var(--rule)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chip.on{box-shadow:0 0 0 2px var(--ink)}
+.sep{color:var(--ink-mute);font-family:var(--mono)}
 .tag{font-family:var(--mono);font-size:11px;letter-spacing:.02em;padding:1px 6px;border-radius:4px;white-space:nowrap;font-weight:500;text-decoration:none}
 .tag.ai{border:1px solid var(--mark);color:var(--mark);background:var(--mark-wash)}
 .tag.author{border:1px solid var(--ink-mute);color:var(--ink-soft);background:var(--surface-2)}
 .tag.rec{background:var(--ink);color:var(--ground)}
 .tag.over{background:var(--drop);color:var(--ground)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mark);flex:none;display:inline-block}
 
-/* 今と案 */
-.lanes{display:grid;grid-template-columns:minmax(96px,150px) repeat(var(--cols),minmax(0,1fr));border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--surface)}
-.lanes > div{padding:12px 14px;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
-.lanes > .rowlabel{border-left:0;font-size:13px;color:var(--ink-soft);background:var(--surface-2);overflow-wrap:anywhere}
-.lanes > .col{border-top:0;background:var(--surface-2);font-family:var(--serif);font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lanes > .tray{background:var(--drop-wash)}
-.lanes > .rowlabel.tray{color:var(--drop)}
-.lanes .empty{color:var(--ink-mute);font-size:13px}
+/* 文面 */
+.places{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule-soft)}
+.pair{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
+.pair > div{padding:12px 16px;border-left:1px solid var(--rule-soft)}
+.pair > div:first-child{border-left:0}
+.pair .side{font-family:var(--serif);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pair .count{font-family:var(--mono);font-size:12px;color:var(--ink-mute);font-weight:400;font-variant-numeric:tabular-nums}
+.rows{flex:1;display:grid;grid-template-columns:minmax(96px,168px) minmax(0,1fr) minmax(0,1fr);align-content:start}
+.rows .place-btn{border-radius:8px}
+.rows > div{padding:10px 14px;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
+.rows > .place{border-left:0}
+.rows > .col{border-top:0;background:var(--surface-2);font-family:var(--serif);font-weight:600}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.txt del{background:var(--drop-wash);color:var(--drop);text-decoration:line-through;border-radius:3px;padding:0 1px}
+.txt ins{background:var(--add-wash);color:var(--add);text-decoration:none;font-weight:500;border-radius:3px;padding:0 1px}
+.rows .count{font-family:var(--mono);font-size:12px;color:var(--ink-mute);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.free{flex:1;padding:14px 16px}
 
-/* 文面の表 */
-.texts{display:grid;grid-template-columns:minmax(88px,140px) minmax(0,1fr) minmax(0,1fr) minmax(88px,130px);border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--surface)}
-.texts > div{padding:12px 14px;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft);overflow-wrap:anywhere}
-.texts > .th{border-top:0;background:var(--surface-2);font-family:var(--serif);font-weight:600}
-.texts > .place{border-left:0;background:var(--surface-2);font-size:13px;color:var(--ink-soft)}
-.texts > .th:first-child{border-left:0}
-.texts .txt{white-space:pre-wrap}
-.texts del{background:var(--drop-wash);color:var(--drop);text-decoration:line-through;border-radius:3px;padding:0 1px}
-.texts ins{background:var(--add-wash);color:var(--add);text-decoration:none;font-weight:500;border-radius:3px;padding:0 1px}
-.texts .by{margin-top:8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--ink-soft)}
-.texts .count{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:2px}
-.texts .empty{color:var(--ink-mute);font-size:13px}
+/* 理由の1行 */
+.detail{background:var(--surface-2);border-radius:10px;padding:10px 16px;min-height:62px;display:flex;gap:12px;align-items:baseline}
+.detail .n{font-family:var(--mono);font-size:13px;color:var(--ink-mute);flex:none}
+.detail p{margin:0;max-width:62em}
+.detail .hint{color:var(--ink-mute)}
 
-/* 決めること */
-.decide{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
-.decide .q{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.decide .num{font-family:var(--mono);font-size:13px;color:var(--ink-mute)}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.opt{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.opt.pick{border:2px solid var(--ink)}
-.opt .name{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700}
-.opt .key{font-family:var(--mono);font-weight:500;color:var(--ink-mute)}
-.pm{margin:0;padding:0;list-style:none;font-size:14px;display:flex;flex-direction:column;gap:3px}
-.pm li{padding-left:1.4em;position:relative;color:var(--ink-soft)}
-.pm li::before{position:absolute;left:0;font-family:var(--mono);font-weight:500}
-.pm .p::before{content:"+";color:var(--add)}
-.pm .m::before{content:"−";color:var(--drop)}
-.why{font-size:14px;color:var(--ink-soft);border-left:3px solid var(--rule);padding-left:12px;max-width:52em}
-
-/* メモ・決まったこと・返事の仕方 */
-.items{margin:0;padding-left:1.2em;color:var(--ink-soft);max-width:52em}
-.decided{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
-.decided li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.decided .date{font-family:var(--mono);font-size:12.5px;color:var(--ink-mute)}
-.decided .where{font-family:var(--mono);font-size:12.5px;color:var(--add)}
-.reply{background:var(--surface-2);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
-.reply b{font-family:var(--mono);font-weight:500}
-footer{font-size:12.5px;color:var(--ink-mute)}
-
-@media (max-width:820px){
-  .lanes,.texts{grid-template-columns:1fr}
-  .lanes > .col,.texts > .th{display:none}
-  .lanes > div,.texts > div{border-left:0}
-  .lanes > div[data-col]::before,.texts > div[data-col]::before{content:attr(data-col);font-family:var(--mono);font-size:11px;color:var(--ink-mute);display:block;margin-bottom:4px}
+@media (max-width:700px){
+  html,body{height:auto}
+  .board{height:auto}
+  .stage{overflow:visible}
+  .say{margin-left:0}
+  .lanes,.rows,.pair{grid-template-columns:1fr}
+  .lanes > div,.rows > div,.pair > div{border-left:0}
+  .lanes > .col:first-child,.rows > .col:first-child{display:none}
+  .overflow-note{display:none}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="board">
 
-<header class="head">
-  <div>
+  <header class="top">
     <h1>{{TITLE}}</h1>
-    {{LEDE}}
-  </div>
-  <div class="meta">{{META}}</div>
-  <!-- LEGEND:START --><!-- LEGEND:END -->
-</header>
+    <!-- TABS:START --><!-- TABS:END -->
+    <div class="legend"><!-- LEGEND:START --><!-- LEGEND:END --></div>
+    <span class="overflow-note" id="overflow" hidden>1画面に収まっていない</span>
+    <div class="say" id="say"></div>
+  </header>
 
-<!-- BLOCKS:START --><!-- BLOCKS:END -->
+  <main class="stage" id="stage">
+<!-- VIEWS:START --><!-- VIEWS:END -->
+  </main>
 
-<!-- DECIDED:START --><!-- DECIDED:END -->
-
-<!-- REPLY:START --><!-- REPLY:END -->
-
-<footer>この板は board.json から生成した。直す時は board.json を直して描き直す。決まったことは正本（Markdown）に書く。</footer>
+  <footer class="detail" id="detail" aria-live="polite"><p class="hint">番号の付いたチップを押すと、理由がここに1つだけ出る。</p></footer>
 
 </div>
+<script>
+(() => {
+  const all = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const stage = document.getElementById("stage");
+  const detail = document.getElementById("detail");
+  const say = document.getElementById("say");
+  const note = document.getElementById("overflow");
+  const hint = detail.innerHTML;
+  const KEY = "board:" + document.title;
+
+  // 開いていた画面と案を覚えておく（更新でページが読み込み直されても同じ所に戻す）。使えない環境では何もしない
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { kept = {}; }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* 保存できなくても動く */ } };
+
+  const showDetail = (n, text) => {
+    detail.textContent = "";
+    if (!text) { detail.innerHTML = hint; return; }
+    if (n) { const s = document.createElement("span"); s.className = "n"; s.textContent = n; detail.append(s); }
+    const p = document.createElement("p"); p.textContent = text; detail.append(p);
+  };
+  const checkOverflow = () => { note.hidden = !(stage.scrollHeight > stage.clientHeight + 2); };
+
+  const showPlan = (view, key) => {
+    const btns = all(".plan-btn", view);
+    const k = btns.some((b) => b.dataset.plan === key) ? key : (view.dataset.plan || "");
+    btns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.plan === k ? "true" : "false"));
+    all(".lanes", view).forEach((g) => { g.hidden = g.dataset.plan !== k; });
+    checkOverflow();
+    return k;
+  };
+  const showPlace = (view, i) => {
+    const btns = all(".place-btn", view);
+    if (!btns.length) return;
+    const k = btns.some((b) => b.dataset.place === i) ? i : btns[0].dataset.place;
+    btns.forEach((b) => b.classList.toggle("on", b.dataset.place === k));
+    all(".pair", view).forEach((g) => { g.hidden = g.dataset.place !== k; });
+    checkOverflow();
+  };
+  const showView = (id) => {
+    const views = all(".view");
+    const v = views.find((x) => x.dataset.view === id) || views[0];
+    views.forEach((x) => { x.hidden = x !== v; });
+    all(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.view === v.dataset.view ? "true" : "false"));
+    say.textContent = v.dataset.say || "";
+    all(".chip.on", v).forEach((c) => { if (!c.classList.contains("place-btn")) c.classList.remove("on"); });
+    showDetail(null, null);
+    showPlan(v, (kept.plans || {})[v.dataset.view]);
+    if (v.querySelector(".pair")) showPlace(v, "0");
+    stage.scrollTop = 0;
+    checkOverflow();
+    return v.dataset.view;
+  };
+
+  all(".tab").forEach((t) => t.addEventListener("click", () => { kept.view = showView(t.dataset.view); keep(); }));
+  all(".plan-btn").forEach((b) => b.addEventListener("click", () => {
+    const view = b.closest(".view");
+    kept.plans = kept.plans || {};
+    kept.plans[view.dataset.view] = showPlan(view, b.dataset.plan);
+    keep();
+    showDetail(b.dataset.plan, b.dataset.why || null);
+  }));
+  all(".place-btn").forEach((b) => b.addEventListener("click", () => {
+    showPlace(b.closest(".view"), b.dataset.place);
+    showDetail(b.dataset.n, b.dataset.why || null);
+  }));
+  all("button.chip:not(.place-btn)").forEach((b) => b.addEventListener("click", () => {
+    const view = b.closest(".view");
+    all(".chip:not(.place-btn)", view).forEach((c) => c.classList.toggle("on", c.dataset.n === b.dataset.n));
+    showDetail(b.dataset.n, b.dataset.why || b.dataset.text);
+  }));
+  addEventListener("resize", checkOverflow);
+  showView(kept.view);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(checkOverflow);
+})();
+</script>
 </body>
 </html>
